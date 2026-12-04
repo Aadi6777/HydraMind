@@ -1,0 +1,64 @@
+name: HydraMind CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install system GIS deps
+        run: sudo apt-get update && sudo apt-get install -y gdal-bin libgdal-dev
+      - name: Install Python deps
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+      - name: Lint & syntax check
+        run: |
+          ruff check app tests
+          ruff format --check app/utils/cache.py app/services/data_quality.py app/services/river_service.py app/services/routing_service.py
+          python -m py_compile app/main.py app/config.py app/routers/predict.py app/routers/alerts.py
+      - name: Run pytest
+        run: pytest -v
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install & test & build
+        run: |
+          npm ci
+          node --test tests/*.test.mjs
+          npm run build
+
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: citizen_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.0"
+      - name: Analyze & test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test

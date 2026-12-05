@@ -58,14 +58,6 @@ const TILE_LAYERS = {
   satellite: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", maxZoom: 19, maxNativeZoom: 19, className: "" },
 };
 
-const NILGIRIS_HOTSPOTS = [
-  { name: "Nilgiris (All)", loc: "Nilgiris", coords: [11.4064, 76.6932], zoom: 11 },
-  { name: "Coonoor Ghat", loc: "Coonoor", coords: [11.3530, 76.7959], zoom: 13 },
-  { name: "Ooty Peak", loc: "Ooty", coords: [11.4064, 76.6932], zoom: 13 },
-  { name: "Kotagiri Slopes", loc: "Kotagiri", coords: [11.4229, 76.8641], zoom: 13 },
-  { name: "Kallar Basin", loc: "Kallar", coords: [11.3667, 76.8833], zoom: 14 },
-];
-
 export default function MapView({
   center = [11.4064, 76.6932],
   zoom = 11,
@@ -109,6 +101,17 @@ export default function MapView({
     fetchModelStatus().then(setModelStatus);
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setLayersPanelOpen(false);
+        setShowAiInfo(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const handleOsmInfraToggle = (type, value) => setOsmInfra((p) => ({ ...p, [type]: value }));
   const handleFilterChange = (filterId) => setActiveFilter(filterId);
 
@@ -136,7 +139,10 @@ export default function MapView({
   ).length || 8;
 
   return (
-    <div className="command-map-container" style={{ position: "relative", width: "100%", height: "100%" }}>
+    <div
+      className={`command-map-container ${mode === "simulation" ? "is-sim-mode" : ""}`}
+      style={{ position: "relative", width: "100%", height: "100%" }}
+    >
       {/* ══════════════════════════════════════════════════════════════════════════════
           TOP COMMAND NAVIGATION BAR (Professional Emergency Operations Header)
          ══════════════════════════════════════════════════════════════════════════════ */}
@@ -200,7 +206,7 @@ export default function MapView({
           </button>
 
           <button
-            className="nav-tab-btn"
+            className={`nav-tab-btn ${layersPanelOpen ? "active" : ""}`}
             onClick={() => setLayersPanelOpen((prev) => !prev)}
             title="Toggle terrain, infrastructure and hydrology layers"
           >
@@ -208,23 +214,6 @@ export default function MapView({
             <span>Layers</span>
           </button>
         </nav>
-
-        {/* Hotspots Quick Jumper */}
-        <div className="hotspots-quick-bar">
-          <span className="hotspots-label">📍 Hotspots:</span>
-          {NILGIRIS_HOTSPOTS.map((h) => (
-            <button
-              key={h.name}
-              className={`hotspot-chip ${district.toLowerCase().includes(h.loc.toLowerCase()) ? "active" : ""}`}
-              onClick={() => {
-                if (onQuickCity) onQuickCity(h.loc);
-                if (onLocationSelect) onLocationSelect({ lat: h.coords[0], lon: h.coords[1], zoom: h.zoom, name: h.name });
-              }}
-            >
-              {h.name}
-            </button>
-          ))}
-        </div>
 
         {/* Mode Toggle (Live vs Simulation) */}
         <div className="header-mode-toggle">
@@ -268,13 +257,23 @@ export default function MapView({
         </span>
       </div>
 
-      {/* ── Search Bar (Top Left below Header) ── */}
-      <WindySearch
-        onSelectLocation={onLocationSelect}
-        onSearchSubmit={onSearchSubmit}
-        onQuickCity={onQuickCity}
-        loading={loading}
-      />
+      {/* ── Top-Left Non-Overlapping HUD Stack (Search + Live Telemetry + Satellite Card) ── */}
+      <div className="hud-left-stack">
+        <WindySearch
+          onSelectLocation={onLocationSelect}
+          onSearchSubmit={onSearchSubmit}
+          onQuickCity={onQuickCity}
+          onToggleLayers={() => setLayersPanelOpen((prev) => !prev)}
+          activeDistrict={district}
+          loading={loading}
+        />
+
+        <WindyInfoPanel activeFilter={activeFilter} center={clickedPos || center} />
+
+        {activeHistoricalEvent && (
+          <SatelliteMetadataCard event={activeHistoricalEvent} onClose={onClearHistoricalEvent} />
+        )}
+      </div>
 
       {/* ── Right Weather Sidebar (Rain, Wind, Soil, Temp) ── */}
       <WindyRightSidebar
@@ -298,14 +297,6 @@ export default function MapView({
           osmInfra={osmInfra}
           onOsmInfraToggle={handleOsmInfraToggle}
         />
-      )}
-
-      {/* ── Floating Atmospheric Info Panel ── */}
-      <WindyInfoPanel activeFilter={activeFilter} center={clickedPos || center} />
-
-      {/* ── Active Historical Satellite Overlay Card ── */}
-      {activeHistoricalEvent && (
-        <SatelliteMetadataCard event={activeHistoricalEvent} onClose={onClearHistoricalEvent} />
       )}
 
       {/* ── AI Pipeline Info Card ── */}
@@ -390,6 +381,9 @@ export default function MapView({
         onClose={() => setRiskSummaryOpen(false)}
         riskData={riskData}
         district={district}
+        villages={villages}
+        isDemoData={isDemoData}
+        lastUpdated={lastUpdated}
       />
 
       {/* ── Interactive Input-Based AI Predictor Modal ── */}

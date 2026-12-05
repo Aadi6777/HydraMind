@@ -237,16 +237,21 @@ export default function SatelliteArchiveModal({ isOpen, onClose, onSelectHistori
   const [selectedId, setSelectedId] = useState("nilgiris_2009");
 
   useEffect(() => {
-    if (isOpen) {
-      fetchHistoricalSatellites()
-        .then((data) => {
-          if (data && data.length > 0) {
-            setEvents(data);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    fetchHistoricalSatellites()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setEvents(data);
+        }
+      })
+      .catch(() => {});
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 

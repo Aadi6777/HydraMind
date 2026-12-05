@@ -1,6 +1,24 @@
 import React, { useState, useEffect, useRef } from "react";
 
-export default function WindySearch({ onSelectLocation, onSearchSubmit, onQuickCity, loading }) {
+const QUICK_LOCATIONS = [
+  { label: "Nilgiris", value: "Nilgiris", hotspot: true },
+  { label: "Coonoor", value: "Coonoor", hotspot: true },
+  { label: "Ooty", value: "Ooty", hotspot: true },
+  { label: "Kotagiri", value: "Kotagiri", hotspot: true },
+  { label: "Kallar", value: "Kallar", hotspot: true },
+  { label: "Chennai", value: "Chennai", hotspot: false },
+  { label: "Mumbai", value: "Mumbai", hotspot: false },
+  { label: "Kerala", value: "Kerala", hotspot: false },
+];
+
+export default function WindySearch({
+  onSelectLocation,
+  onSearchSubmit,
+  onQuickCity,
+  onToggleLayers,
+  activeDistrict = "Nilgiris",
+  loading,
+}) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -38,31 +56,66 @@ export default function WindySearch({ onSelectLocation, onSearchSubmit, onQuickC
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === "Enter") { setShowDropdown(false); if (onSearchSubmit) onSearchSubmit(query); }
+    if (e.key === "Enter" && query.trim()) {
+      setShowDropdown(false);
+      if (onSearchSubmit) onSearchSubmit(query);
+    }
   };
 
   return (
     <div className="w-search-area" ref={containerRef}>
       <div className="w-search-box">
-        <span className="w-search-icon">🔍</span>
+        <span className="w-search-icon">{loading ? "⏳" : "🔍"}</span>
         <input
-          type="text" className="w-search-input" value={query}
+          type="text"
+          className="w-search-input"
+          value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
-          placeholder="Search world cities..."
+          placeholder="Search district, town, or river basin..."
+          aria-label="Search district or location"
         />
-        {query && <button className="w-search-clear" onClick={() => { setQuery(""); setSuggestions([]); }}>✕</button>}
-        <button className="w-search-gear" title="Settings">⚙</button>
+        {query && (
+          <button
+            type="button"
+            className="w-search-clear"
+            onClick={() => { setQuery(""); setSuggestions([]); }}
+            aria-label="Clear search"
+          >
+            ✕
+          </button>
+        )}
+        <button
+          type="button"
+          className="w-search-gear"
+          title="Map Layers & Basemap Settings"
+          aria-label="Toggle Map Layers"
+          onClick={() => onToggleLayers && onToggleLayers()}
+        >
+          ⚙
+        </button>
       </div>
 
-      {/* Quick chips */}
+      {/* Unified Quick District & Hotspot Chips */}
       <div className="w-quick-chips">
-        {["Tokyo", "Mumbai", "London", "Houston", "Manila", "Sydney"].map((city) => (
-          <button key={city} className="w-chip" onClick={() => { if (onQuickCity) onQuickCity(city); }}>
-            {city}
-          </button>
-        ))}
+        {QUICK_LOCATIONS.map((city) => {
+          const isActive = activeDistrict.toLowerCase().includes(city.value.toLowerCase());
+          return (
+            <button
+              type="button"
+              key={city.value}
+              className={`w-chip ${city.hotspot ? "w-chip-hotspot" : ""} ${isActive ? "active" : ""}`}
+              onClick={() => {
+                setQuery(city.label);
+                setShowDropdown(false);
+                if (onQuickCity) onQuickCity(city.value);
+              }}
+            >
+              {city.label}
+            </button>
+          );
+        })}
       </div>
 
       {showDropdown && suggestions.length > 0 && (

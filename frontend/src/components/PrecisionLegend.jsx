@@ -82,6 +82,17 @@ const LAYER_UNITS = {
       { val: "95%+", col: "#1d4ed8" },
     ],
   },
+  temp: {
+    title: "Air Temperature",
+    unit: "°C",
+    stops: [
+      { val: "10°", col: "#38bdf8" },
+      { val: "18°", col: "#34d399" },
+      { val: "25°", col: "#facc15" },
+      { val: "32°", col: "#f97316" },
+      { val: "40°+", col: "#ef4444" },
+    ],
+  },
 };
 
 export default function PrecisionLegend({ activeFilter = "rain", blinkingActive = true }) {
@@ -99,7 +110,12 @@ export default function PrecisionLegend({ activeFilter = "rain", blinkingActive 
             </span>
           )}
         </div>
-        <button className="legend-toggle-btn" aria-label="Toggle Legend">
+        <button
+          type="button"
+          className="legend-toggle-btn"
+          aria-label="Toggle Legend"
+          aria-expanded={!collapsed}
+        >
           {collapsed ? "▲ Expand" : "▼ Collapse"}
         </button>
       </div>

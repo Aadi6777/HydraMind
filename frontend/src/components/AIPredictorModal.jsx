@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+import { predictCustomScenario } from "../services/api.js";
 
 // Preset historical & simulation scenarios for Nilgiris & Indian terrain
 const SCENARIO_PRESETS = [
@@ -65,8 +66,6 @@ const SCENARIO_PRESETS = [
 ];
 
 export default function AIPredictorModal({ isOpen, onClose, onApplyToMap }) {
-  if (!isOpen) return null;
-
   // Custom input states
   const [rain, setRain] = useState(165); // mm in 24h
   const [soil, setSoil] = useState(82); // %
@@ -190,38 +189,44 @@ export default function AIPredictorModal({ isOpen, onClose, onApplyToMap }) {
   // Run backend prediction validation test
   const handleRunBackendCheck = async () => {
     setIsComputingServer(true);
-    setServerStatus("Querying backend /api/v1/predict/custom...");
+    setServerStatus({ type: "loading", text: "Querying backend /api/v1/predict/custom..." });
     try {
-      const res = await fetch("/api/v1/predict/custom", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          rainfall_24h_mm: rain,
-          soil_moisture_pct: soil,
-          elevation_m: elevation,
-          slope_deg: slope,
-          dist_to_river_m: riverDist,
-          urban_density_pct: urbanDensity,
-          district: "Nilgiris",
-        }),
+      const data = await predictCustomScenario({
+        rainfall_24h_mm: rain,
+        soil_moisture_pct: soil,
+        elevation_m: elevation,
+        slope_deg: slope,
+        dist_to_river_m: riverDist,
+        urban_density_pct: urbanDensity,
+        district: "Nilgiris",
       });
-      if (res.ok) {
-        const data = await res.json();
-        const src = data.model_sources
-          ? `xgboost:${data.model_sources.xgboost}, lstm:${data.model_sources.lstm}`
-          : data.source || "backend";
-        setServerStatus(
-          `Backend (${src}): ${(data.flood_probability * 100).toFixed(0)}% Flood Risk (${data.risk_level}) — depth/surge are indicative estimates`
-        );
-      } else {
-        setServerStatus(`Backend returned HTTP ${res.status} — showing client indicative heuristic only`);
-      }
-    } catch {
-      setServerStatus("Backend unreachable — showing client indicative heuristic only");
+      const src = data.model_sources
+        ? `xgboost:${data.model_sources.xgboost}, lstm:${data.model_sources.lstm}`
+        : data.source || "backend";
+      setServerStatus({
+        type: "ok",
+        text: `Backend (${src}): ${(data.flood_probability * 100).toFixed(0)}% Flood Risk (${data.risk_level}) • Landslide ${(data.landslide_susceptibility * 100).toFixed(0)}% — depth/surge are indicative estimates`,
+      });
+    } catch (err) {
+      setServerStatus({
+        type: "warn",
+        text: `Backend check unavailable (${err?.message || "offline"}) — showing client indicative heuristic`,
+      });
     } finally {
       setIsComputingServer(false);
     }
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   return (
     <div className="risk-summary-backdrop" onClick={onClose}>
@@ -632,7 +637,11 @@ export default function AIPredictorModal({ isOpen, onClose, onApplyToMap }) {
                 📍 Project Scenario to Map
               </button>
             </div>
-            {serverStatus && <div className="server-status-pill">{serverStatus}</div>}
+            {serverStatus && (
+              <div className={`server-status-pill ${serverStatus.type === "warn" ? "is-warn" : ""}`}>
+                {serverStatus.text}
+              </div>
+            )}
           </div>
         </div>
       </div>

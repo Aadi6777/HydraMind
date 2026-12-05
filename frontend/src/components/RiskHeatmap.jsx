@@ -152,14 +152,14 @@ export default function RiskHeatmap({ data }) {
         >
           <Popup className="hud-leaflet-popup">
             <div className="hud-risk-popup">
-              <div class="hud-popup-header hud-danger-header">
-                <span class="hud-pulse-dot pulse-red"></span>
-                <strong class="hud-level">CRITICAL DANGER ZONE</strong>
-                <span class="hud-score-badge">{b.score}%</span>
+              <div className="hud-popup-header hud-danger-header">
+                <span className="hud-pulse-dot pulse-red"></span>
+                <strong className="hud-level">CRITICAL DANGER ZONE</strong>
+                <span className="hud-score-badge">{b.score}%</span>
               </div>
-              <div class="hud-popup-body">
+              <div className="hud-popup-body">
                 <p><strong>{b.label}</strong> is actively pulsing as an extreme flood & landslide hazard area.</p>
-                <div class="hud-warning-alert">
+                <div className="hud-warning-alert">
                   🚨 Immediate evacuation recommended to designated relief shelters.
                 </div>
               </div>

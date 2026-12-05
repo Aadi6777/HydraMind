@@ -97,3 +97,16 @@ export async function fetchModelStatus() {
     return { xgboost: "offline", lstm: "offline", unet: "offline" };
   }
 }
+
+export async function predictCustomScenario(payload) {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/v1/predict/custom`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    timeout: 15000,
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}

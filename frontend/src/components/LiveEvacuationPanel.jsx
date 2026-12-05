@@ -89,6 +89,7 @@ export default function LiveEvacuationPanel({ center = [11.4064, 76.6932], onSel
 
   const [liveMetrics, setLiveMetrics] = useState({ rain: 0, wind: 0, temp: 26, loading: true });
   const [showHotspots, setShowHotspots] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   // Fetch live Open-Meteo weather for current center
   useEffect(() => {
@@ -185,17 +186,42 @@ export default function LiveEvacuationPanel({ center = [11.4064, 76.6932], onSel
   }, [liveMetrics, activeRegion.cityName]);
 
   return (
-    <div className="w-live-evac-panel">
+    <div className={`w-live-evac-panel ${collapsed ? "is-collapsed" : ""}`}>
       <div className="w-evac-header">
-        <div className="w-evac-title-group">
-          <span className="w-live-badge-pulse">● REAL-TIME TELEMETRY CONTROL</span>
-          <h4>📍 {activeRegion.cityName}</h4>
+        <div className="w-evac-title-row">
+          <div className="w-evac-title-group">
+            <span className="w-live-badge-pulse">● REAL-TIME TELEMETRY CONTROL</span>
+            <h4>📍 {activeRegion.cityName}</h4>
+          </div>
+          <button
+            type="button"
+            className="w-evac-collapse-btn"
+            onClick={() => setCollapsed((c) => !c)}
+            title={collapsed ? "Expand telemetry panel" : "Minimize telemetry panel"}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? "▲ Expand" : "▼"}
+          </button>
         </div>
 
-        <button className="w-hotspot-toggle-btn" onClick={() => setShowHotspots((s) => !s)}>
-          {showHotspots ? "Hide Global Hotspots ✖" : "🌐 Scan Active Storm Hazards"}
-        </button>
+        {!collapsed && (
+          <button className="w-hotspot-toggle-btn" onClick={() => setShowHotspots((s) => !s)}>
+            {showHotspots ? "Hide Global Hotspots ✖" : "🌐 Scan Active Storm Hazards"}
+          </button>
+        )}
       </div>
+
+      {collapsed ? (
+        <div className="w-evac-compact-row" onClick={() => setCollapsed(false)}>
+          <span className="w-risk-tag" style={{ background: riskStatus.badgeBg, color: riskStatus.titleColor }}>
+            {riskStatus.level}
+          </span>
+          <span className="w-evac-compact-meta">
+            {liveMetrics.rain.toFixed(1)} mm/h • {liveMetrics.wind.toFixed(1)} km/h
+          </span>
+        </div>
+      ) : (
+        <>
 
       {/* ── Global Storm Hotspot Quick Jump Drawer ── */}
       {showHotspots && (
@@ -267,6 +293,8 @@ export default function LiveEvacuationPanel({ center = [11.4064, 76.6932], onSel
           Toggle Risk Overlay 🗺️
         </button>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -27,7 +27,8 @@ class Settings:
     ALERT_API_KEY: str = os.getenv("ALERT_API_KEY", "")
 
     ALLOWED_ORIGINS: list = os.getenv(
-        "ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173"
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:5173,http://127.0.0.1:5173",
     ).split(",")
 
     RISK_THRESHOLDS = {
